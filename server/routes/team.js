@@ -51,7 +51,7 @@ r.post('/requests/:id/quote', may('requests'), async c => {
   await q('insert into quotes (token, request_id, items, total, handover, notes) values ($1,$2,$3,$4,$5,$6)', [t, x.id, JSON.stringify(items), total, b.handover ? date(b.handover) : '', text(b.notes, 2000)])
   await q("update requests set status = 'quoted' where id = $1", [x.id])
   if (x.user_id) await note(x.user_id, 'quote', null, t)
-  const sent = await mail(x.email, 'Markode: your quote', `${new URL(c.req.url).origin}/#offer/${t}`)
+  const sent = await mail(x.email, 'Markode: your quote', `${process.env.SITE_URL || new URL(c.req.url).origin}/#offer/${t}`)
   return c.json({ token: t, mailed: sent }, 201)
 })
 

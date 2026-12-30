@@ -4,15 +4,20 @@
 
 Company website, client app, team dashboard and cashier system, with one API and one Postgres database behind them. Arabic and English, light and dark.
 
-## النشر على Netlify
+## النشر
 
-1. ادخل [app.netlify.com](https://app.netlify.com) بحساب GitHub.
-2. **Add new project** ← **Import an existing project** ← **GitHub** ← اختار `markode`.
-3. قبل ما تدوس Deploy، ضيف متغيرين في **Environment variables**:
-   - `OWNER_EMAIL`: الإيميل اللي هتدخل بيه لوحة الفريق.
-   - `OWNER_PASSWORD`: كلمة سر من 10 حروف أو أكتر، تختارها انت.
-4. **Deploy**. قاعدة البيانات بتتعمل لوحدها.
-5. افتح `/#admin-login` وادخل. بعدها اكتب بيانات الدفع من **الإعدادات**.
+شبكات النت في مصر حاجبة مواقع Netlify، فالزوار بيدخلوا من Cloudflare، وقاعدة البيانات والـAPI على Netlify وراه.
+
+**1. Netlify (الـAPI وقاعدة البيانات)**
+
+1. من [app.netlify.com](https://app.netlify.com): **Import from Git** ← GitHub ← `markode`.
+2. ضيف متغيرين: `OWNER_EMAIL` إيميل دخولك، و`OWNER_PASSWORD` كلمة سر من 10 حروف أو أكتر.
+3. **Deploy**. قاعدة البيانات بتتعمل لوحدها.
+
+**2. Cloudflare (الموقع اللي الناس بتفتحه)**
+
+1. من [dash.cloudflare.com](https://dash.cloudflare.com): **Workers** ← **Import a repository** ← `markode` ← **Deploy**.
+2. لو عنوان Netlify مختلف، غيّر `BACKEND` في `wrangler.jsonc`.
 
 متكتبش كلمة السر في أي ملف جوه المشروع، لأنه عام.
 
@@ -63,6 +68,7 @@ server/
   routes/            public, client, team, pos
   lib.js             passwords, sessions, roles, limits, files
   schema.js          the database
+worker.js            Cloudflare front: pages from Cloudflare, /api passed to Netlify
 netlify/functions/   the same API as a Netlify function
 test/                API tests
 ```

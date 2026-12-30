@@ -1,4 +1,4 @@
-// Kept the same as the [[headers]] block in netlify.toml.
+// Kept the same as public/_headers.
 export const HEADERS = {
   'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
   'x-content-type-options': 'nosniff',

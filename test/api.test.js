@@ -47,6 +47,11 @@ test('accounts', async () => {
 test('only our own pages may write', async () => {
   assert.equal((await guest.post('/contact', {}, { origin: 'https://evil.example' })).error, 'origin')
 })
+test('visitor addresses are only believed from Cloudflare', async () => {
+  const { fromCloudflare } = await import('../server/lib.js')
+  assert.ok(fromCloudflare('172.68.1.1') && fromCloudflare('2a06:98c0:3600::103'))
+  assert.ok(!fromCloudflare('41.33.1.1') && !fromCloudflare('nonsense'))
+})
 test('the first owner', async () => {
   assert.equal((await owner.post('/auth/login', { email: 'owner@example.com', pass: 'wrong-pass-1' })).error, 'wrong')
   const r = await owner.post('/auth/login', { email: 'owner@example.com', pass: 'Owner-pass-2026', team: true })

@@ -1,4 +1,5 @@
 import { randomBytes, randomInt, scrypt, timingSafeEqual, createHash } from 'node:crypto'
+import { BlockList, isIP } from 'node:net'
 import { promisify } from 'node:util'
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
 import { q, one } from './db.js'
@@ -137,9 +138,18 @@ export const may = area => async (c, next) => {
 }
 
 /* ---------- slowing down guessing and spam ---------- */
+// Cloudflare's published addresses (cloudflare.com/ips), plus the block its Workers call out from.
+const CF = new BlockList()
+for (const x of '173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32'.split(' ')) {
+  const [net, bits] = x.split('/')
+  CF.addSubnet(net, +bits, net.includes(':') ? 'ipv6' : 'ipv4')
+}
+export const fromCloudflare = ip => isIP(ip) > 0 && CF.check(ip, isIP(ip) === 6 ? 'ipv6' : 'ipv4')
+
 export async function limit(c, what, max, minutes) {
   // A forwarded address is only believed when we know a proxy wrote it.
-  const ip = (process.env.ON_NETLIFY && c.req.header('x-nf-client-connection-ip'))
+  const direct = process.env.ON_NETLIFY && c.req.header('x-nf-client-connection-ip')
+  const ip = (direct && fromCloudflare(direct) && c.req.header('x-client-ip')) || direct
     || (process.env.TRUST_PROXY && c.req.header('x-forwarded-for')?.split(',').at(-1).trim())
     || c.env?.incoming?.socket?.remoteAddress || 'local'
   const key = what + ':' + hash(ip).slice(0, 24)
