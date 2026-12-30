@@ -60,7 +60,7 @@ function draw(v,ms){
   if(w>bw||h>bh){bw=Math.max(bw,w);bh=Math.max(bh,h);gl.setSize(bw,bh,false)}
   gl.setViewport(0,0,w,h);gl.setScissor(0,0,w,h);gl.setScissorTest(true);gl.clear();gl.render(sc,cam);
   v.x.clearRect(0,0,w,h);v.x.drawImage(gl.domElement,0,bh-h,w,h,0,0,w,h)}
-function fit(v){const r=Math.min(devicePixelRatio||1,innerWidth<700?2:1.75),w=Math.round(v.c.clientWidth*r),h=Math.round(v.c.clientHeight*r);if(w&&h&&(w!==v.w||h!==v.h)){v.w=v.c.width=w;v.h=v.c.height=h;v.dirty=true}}
+function fit(v){const r=Math.min(devicePixelRatio||1,innerWidth<700?2:1.5),w=Math.round(v.c.clientWidth*r),h=Math.round(v.c.clientHeight*r);if(w&&h&&(w!==v.w||h!==v.h)){v.w=v.c.width=w;v.h=v.c.height=h;v.dirty=true}}
 function loop(ms){raf=0;views=views.filter(v=>v.c.isConnected);if(!views.length)return;raf=requestAnimationFrame(loop);if(document.hidden)return;
   for(const v of views){if(!v.on)continue;fit(v);if(!v.w||v.still&&!v.dirty)continue;v.dirty=false;draw(v,ms)}}
 /* canvases: [{c, name | names, dir, big}] */
