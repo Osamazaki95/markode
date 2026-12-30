@@ -60,13 +60,16 @@ function draw(v,ms){
   if(w>bw||h>bh){bw=Math.max(bw,w);bh=Math.max(bh,h);gl.setSize(bw,bh,false)}
   gl.setViewport(0,0,w,h);gl.setScissor(0,0,w,h);gl.setScissorTest(true);gl.clear();gl.render(sc,cam);
   v.x.clearRect(0,0,w,h);v.x.drawImage(gl.domElement,0,bh-h,w,h,0,0,w,h)}
-function fit(v){const r=Math.min(devicePixelRatio||1,innerWidth<700?2:1.5),w=Math.round(v.c.clientWidth*r),h=Math.round(v.c.clientHeight*r);if(w&&h&&(w!==v.w||h!==v.h)){v.w=v.c.width=w;v.h=v.c.height=h;v.dirty=true}}
-function loop(ms){raf=0;views=views.filter(v=>v.c.isConnected);if(!views.length)return;raf=requestAnimationFrame(loop);if(document.hidden)return;
+/* on a slow graphics chip, draw fewer pixels instead of dropping frames */
+let qual=1,last=0,sum=0,cnt=0;
+function pace(ms){const d=ms-last;last=ms;if(d>200||d<=0)return;sum+=d;if(++cnt<24)return;const a=sum/cnt;sum=cnt=0;if(a>21&&qual>.5){qual=Math.max(.5,qual*(a>32?.72:.86));bw=bh=0;wake()}}
+function fit(v){const d=devicePixelRatio||1,r=Math.max(Math.min(1,d),qual*Math.min(d,innerWidth<700?2:1.5)),w=Math.round(v.c.clientWidth*r),h=Math.round(v.c.clientHeight*r);if(w&&h&&(w!==v.w||h!==v.h)){v.w=v.c.width=w;v.h=v.c.height=h;v.dirty=true}}
+function loop(ms){raf=0;views=views.filter(v=>v.c.isConnected);if(!views.length)return;raf=requestAnimationFrame(loop);if(document.hidden)return;if(views.some(v=>v.on&&!v.still))pace(ms);else last=0;
   for(const v of views){if(!v.on)continue;fit(v);if(!v.w||v.still&&!v.dirty)continue;v.dirty=false;draw(v,ms)}}
 /* canvases: [{c, name | names, dir, big}] */
 export function mount(list,o){
   if(!gl)init();dark=o.dark;paint();views=[];
-  const io=new IntersectionObserver(es=>es.forEach(e=>{const v=views.find(v=>v.c===e.target);if(v){v.on=e.isIntersecting;v.dirty=true}}),{rootMargin:'20% 0px'});
+  const io=new IntersectionObserver(es=>es.forEach(e=>{const v=views.find(v=>v.c===e.target);if(v){v.on=e.isIntersecting;v.dirty=true}}),{rootMargin:'2% 0px'});
   for(const l of list){const v={...l,x:l.c.getContext('2d'),still:o.still,w:0,h:0,p:0,to:0,q:0,tx:0,ty:0,yaw:0,spin:0,on:false,dirty:true};views.push(v);io.observe(v.c);
     if(v.big){let sx=0,y0=0;v.c.addEventListener('pointerdown',e=>{v.held=true;sx=e.clientX;y0=v.yaw;v.c.setPointerCapture(e.pointerId)});v.c.addEventListener('pointermove',e=>{if(v.held){v.yaw=Math.max(-1.15,Math.min(1.15,y0+(e.clientX-sx)/260));v.dirty=true}});for(const n of['pointerup','pointercancel'])v.c.addEventListener(n,()=>{v.held=false;v.dirty=true})}}
   if(!raf)raf=requestAnimationFrame(loop);

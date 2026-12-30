@@ -41,7 +41,9 @@ export function createStage(canvas){
   const A=new T.Color(),B=new T.Color(),CA=new T.Color(0x122C46),CB=new T.Color(0x1f8f91),tmp=new T.Color();
   let W=0,H=0,px=0,py=0,run=true,still=false,drag=0,vel=0;
   function theme(dark){A.set(dark?0xEDF3E6:0x14314e);B.set(dark?0x43B7A4:0x1a8487);if(still){CA.copy(A);CB.copy(B)}}
-  function size(){const w=innerWidth,h=canvas.clientHeight||innerHeight;if(w===W&&h===H)return;W=w;H=h;gl.setPixelRatio(Math.min(devicePixelRatio||1,1.75));gl.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  let q=1,last=0,sum=0,cnt=0;/* fewer pixels on slow graphics, never fewer frames */
+  function pace(ms){const d=ms-last;last=ms;if(d>200||d<=0)return;sum+=d;if(++cnt<24)return;const a=sum/cnt;sum=cnt=0;if(a>21&&q>.55){q=Math.max(.55,q*(a>32?.72:.86));W=0}}
+  function size(){const w=innerWidth,h=canvas.clientHeight||innerHeight;if(w===W&&h===H)return;W=w;H=h;gl.setPixelRatio(Math.max(Math.min(1,devicePixelRatio||1),q*Math.min(devicePixelRatio||1,1.75)));gl.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
   function build(k){
     const a=SHAPES[tg.a],b=SHAPES[tg.b],t=tg.t;for(let i=0;i<N*3;i++)cur.p[i]+=((a.p[i]+(b.p[i]-a.p[i])*t)-cur.p[i])*k;
     for(let i=0;i<3;i++)cur.d[i]+=((a.d[i]+(b.d[i]-a.d[i])*t)-cur.d[i])*k*.8;cur.r+=((a.r+(b.r-a.r)*t)-cur.r)*k;
@@ -57,7 +59,7 @@ export function createStage(canvas){
     cur.x+=(tg.x-cur.x)*k;cur.y+=(tg.y-cur.y)*k;cur.s+=(tg.s-cur.s)*k;cur.ry+=(tg.ry+px*.35-cur.ry)*k;cur.rx+=(.06+py*.2-cur.rx)*k;
     const vh=2*Math.tan(Math.PI/12)*13,vw=vh*cam.aspect;grp.position.set(cur.x*vw/2,cur.y*vh/2+Math.sin(t*.9)*.09,0);grp.scale.setScalar(cur.s);grp.rotation.set(cur.rx,cur.ry+Math.sin(t*.55)*.14,Math.sin(t*.4)*.02);
     dot.position.y+=Math.abs(Math.sin(t*1.5))*.05;gl.render(sc,cam)}
-  let raf;let idle=false;const loop=ms=>{raf=requestAnimationFrame(loop);if(!run||document.hidden)return;/* nothing to draw while the line is tucked away */const off=tg.s<.004&&cur.s<.004;if(off&&idle)return;frame(ms);idle=off};
+  let raf;let idle=false;const loop=ms=>{raf=requestAnimationFrame(loop);if(!run||document.hidden)return;/* nothing to draw while the line is tucked away */const off=tg.s<.004&&cur.s<.004;if(off&&idle)return;if(!off)pace(ms);frame(ms);idle=off};
   const api={target(o){Object.assign(tg,o)},theme,set run(v){run=v},get run(){return run},still(v){still=v;if(v){CA.copy(A);CB.copy(B);frame(0)}},frame,
     start(){loop(0);addEventListener('pointermove',e=>{px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1},{passive:true})}};
   theme(false);return api}
