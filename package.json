@@ -1,0 +1,25 @@
+{
+  "name": "markode",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Markode: company website, client app, team dashboard and cashier system, with one API behind them.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node --watch server.js",
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "build": "node scripts/build.js"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "@netlify/database": "^2.0.6",
+    "hono": "^5.0.7",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
+  }
+}
