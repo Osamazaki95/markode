@@ -2,6 +2,8 @@
 
 ![Markode](public/img/share.jpg)
 
+**https://markode.osamazaki031.workers.dev**
+
 Company website, client app, team dashboard and cashier system, with one API and one Postgres database behind them. Arabic and English, light and dark.
 
 ## النشر
