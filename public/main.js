@@ -1,5 +1,5 @@
 import {S,R,A,t,ic,save,validate,check1,toast,dialog,egp,latin,field,form} from './core.js';
-import {paper,hours} from './site.js';import {bub} from './app.js';import {qline} from './admin.js';import {cart,items,total,SHOT} from './pos.js';
+import {paper,hours,PROJ} from './site.js';import {bub} from './app.js';import {qline} from './admin.js';import {cart,items,total,SHOT} from './pos.js';
 import {get,post,why,MAX} from './api.js';
 import {createStage} from './scene.js';
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)],view=$('#view'),root=document.documentElement,veil=$('.veil');
@@ -34,6 +34,7 @@ let poll;function mount(id){clearInterval(poll);
   $$('dialog,.toast').forEach(d=>d.remove());ro?.disconnect();ro=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in-v');ro.unobserve(e.target)}}),{threshold:.12,rootMargin:'0px 0px -6% 0px'});$$('.rv').forEach(e=>ro.observe(e));
   $$('[data-shot]').forEach(e=>{const k=[S.variant,S.d,S.counts];S.variant='';S.d=SHOT;S.counts={held:1};const w=1280,html=R[e.dataset.shot].render().replace(/ (id|for|name)="/g,' data-x-$1="').replace(/ href="[^"]*"/g,'').replace(/<main/g,'<div').replace(/<\/main/g,'</div').replace(/<h1/g,'<h2 class="h1x"').replace(/<\/h1/g,'</h2');[S.variant,S.d,S.counts]=k;e.innerHTML=`<div class="mini" inert aria-hidden="true" style="width:${w}px">${html}</div>`;const f=()=>{const s=e.clientWidth/w;e.firstChild.style.transform=`scale(${s})`;e.style.height=Math.round(Math.min(e.firstChild.offsetHeight||w*.62,w*.62)*s)+'px'};f();new ResizeObserver(f).observe(e)});
   poses=$$('[data-pose]:not(canvas)').filter(e=>e.dataset.pose);if(stage){stage.run=R[id].zone==='site';stage.theme(S.theme==='dark');pose()}
+  gal(id);
   $$('canvas.ob3d').forEach(c=>{const g=createStage(c);if(g){g.theme(S.theme==='dark');mini(g,c)}});
   const log=$('#log');if(log){const end=()=>{const b=R[id].zone==='app'?$('.con'):log;b.scrollTop=b.scrollHeight};end();const ch=R[id].chat?.();if(ch)poll=setInterval(()=>{if(!document.hidden)fresh(ch,end)},8000)}
   if(id==='checkout')payway();
@@ -41,13 +42,21 @@ let poll;function mount(id){clearInterval(poll);
 async function fresh(ch,end){const log=$('#log');if(!log)return;const last=$$('[data-m]',log).at(-1)?.dataset.m||0;try{const d=await get(ch+'?after='+last);if(!log.isConnected)return;const l=d.messages.filter(m=>!$(`[data-m="${m.id}"]`,log));if(l.length){$('.day',log)?.remove();log.insertAdjacentHTML('beforeend',l.map(m=>bub(m,R[cur].zone==='admin')).join(''));end()}}catch{}}
 const scrollEnd=()=>{const l=$('#log'),b=R[cur].zone==='app'?$('.con'):l;b.scrollTop=b.scrollHeight};
 function mini(g,c){g.target({a:c.dataset.pose,b:c.dataset.pose,t:0,x:0,y:0,s:1.04,ry:-.3});if(root.classList.contains('still')){g.still(true);return}const m=()=>{if(!c.isConnected)return;g.frame(performance.now());requestAnimationFrame(m)};m()}
+/* the project scenes load only on pages that show them */
+let halls=null,galOn=0;
+function gal(id){halls=null;const l=$$('canvas[data-gal]'),my=++galOn;if(!l.length)return;const rtl=S.lang==='ar'?-1:1,flat=()=>root.classList.add('no3d');
+  import('./gallery.js').then(g=>{if(my!==galOn)return;const v=g.mount(l.map(c=>({c,dir:(+c.dataset.dir||1)*rtl,big:'big'in c.dataset,...(c.dataset.gal==='hall'?{names:Object.keys(PROJ)}:{name:c.dataset.gal})})),{dark:S.theme==='dark',still:root.classList.contains('still')||matchMedia('(prefers-reduced-motion:reduce)').matches});halls={g,v:v.find(x=>x.names)};walk()}).catch(e=>{console.warn(e);flat()})}
+function walk(){const h=$('[data-hall]');halls?.g.wake();if(!h)return;const b=h.getBoundingClientRect(),n=$$('[data-hp]',h).length-1,q=Math.min(1,Math.max(0,-b.top/(b.height-innerHeight)))*n,i=Math.floor(q),f=q-i,e=f<.26?0:f>.74?1:(f-.26)/.48,p=Math.min(n,i+e*e*(3-2*e)),on=Math.round(p);if(halls?.v)halls.v.to=p;$$('[data-hp]',h).forEach((x,j)=>x.classList.toggle('on',j===on));$$('[data-hgo]',h).forEach((x,j)=>j===on?x.setAttribute('aria-current','true'):x.removeAttribute('aria-current'))}
+addEventListener('scroll',walk,{passive:true});addEventListener('resize',walk);
 /* the line follows the scroll */
 export function pose(){
   if(!stage||!poses.length)return;const vh=innerHeight,c=scrollY+vh*.5,m=innerWidth<960,dir=S.lang==='ar'?-1:1;
   const P=poses.map(e=>{const b=e.getBoundingClientRect();return{k:e.dataset.pose,y:b.top+scrollY+b.height/2,end:!!e.querySelector('.half.end'),hero:e.classList.contains('hero'),cta:e.classList.contains('cta'),top:e.classList.contains('page-top'),half:!!e.querySelector('.half'),glass:e.dataset.pose!=='wave'&&!!e.querySelector('.panel,.glass')||e.classList.contains('prose'),duo:e.classList.contains('duo')}});
   let i=0;while(i<P.length-1&&P[i+1].y<c)i++;const A=P[i],B=P[Math.min(i+1,P.length-1)],d=B.y-A.y||1;let q=Math.min(1,Math.max(0,(c-A.y)/d));q=q<.3?0:q>.7?1:(q-.3)/.4;q=q*q*(3-2*q);
   const bare=m&&/^(contact|book|quote-\d|privacy|terms|offer)$/.test(cur);const at=p=>{const free=p.half||p.hero||p.cta||p.top;if(!free&&!p.glass){if(m||!p.duo&&!/wave|coil/.test(p.k))return{x:m?0:.5*dir,y:m?.3:0,s:.0001};if(p.duo)return{x:-.52*dir,y:-.46,s:.4}}return bare?{x:0,y:.3,s:.0001}:m?{x:0,y:p.cta?-.45:p.top?.34:p.hero?.36:.4,s:p.hero?.52:.46}:p.k==='wave'&&p.top?{x:.7*dir,y:.12,s:.5}:p.k==='wave'&&!p.top?{x:.62*dir,y:.62,s:.42}:p.k==='coil'&&!p.top?{x:.66*dir,y:.5,s:.42}:{x:(p.end?-.46:p.hero?.54:p.top?.6:.5)*dir,y:p.cta?-.42:p.top?.1:p.hero?.1:0,s:p.hero?.94:p.cta?.72:p.top?.7:.92}};const a=at(A),b=at(B),l=(u,w)=>u+(w-u)*q;
-  stage.target({a:A.k,b:B.k,t:q,x:l(a.x,b.x),y:l(a.y,b.y),s:l(a.s,b.s)*Math.min(1,innerWidth/1180+.25),ry:-.35*dir+Math.sin(scrollY/900)*.5})}
+  /* the projects carry their own line, so this one steps aside */
+  let cover=0;for(const e of $$('.hall,.wk,.show')){const r=e.getBoundingClientRect();cover+=Math.max(0,Math.min(vh,r.bottom)-Math.max(0,r.top))/vh}const room=Math.max(.0001,1-cover*2.6);
+  stage.target({a:A.k,b:B.k,t:q,x:l(a.x,b.x),y:l(a.y,b.y),s:l(a.s,b.s)*Math.min(1,innerWidth/1180+.25)*room,ry:-.35*dir+Math.sin(scrollY/900)*.5})}
 const way=()=>$('[name=pay]:checked')?.value||'cash';
 const short=()=>{const w=way(),T=total();if(w==='card'||w==='wallet')return true;const g=+latin($('#got').value||'0'),d=g-T,f=$('[data-f=got]');let m='';if(w==='split'){$('#chg').innerHTML=egp(Math.max(0,T-g));if(g>=T)m=t('The cash part must be less than the total.','جزء الكاش لازم يكون أقل من الإجمالي.')}else{$('#chg').innerHTML=egp(Math.max(0,d));if(g&&d<0)m=t(`Still ${-d} EGP to collect.`,`لسه فاضل ${-d} جنيه.`)}if(m){f.classList.add('err');$('.msg span',f).textContent=m}return !m};
 function payway(){const w=way(),n=w==='card'||w==='wallet',b=$('#cashbox');b.hidden=n;$('#got').toggleAttribute('data-req',!n);if(n)$('#got').value='';$('#chl').textContent=w==='split'?t('Left for card or wallet','الباقي على الكارت أو المحفظة'):t('Change','الباقي');$('#chg').innerHTML=egp(w==='split'?total():0);$('[data-f=got]').classList.remove('err')}
@@ -80,7 +89,7 @@ document.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;
   else if(q('[data-theme-btn]')){S.theme=S.theme==='dark'?'light':'dark';save();root.dataset.theme=S.theme;stage?.theme(S.theme==='dark');$$('[data-theme-btn]').forEach(x=>x.innerHTML=ic(S.theme==='dark'?'sun':'moon'))}
   else if(q('[data-menu]')){const s=$('#sheet'),o=!s.classList.contains('open');s.classList.toggle('open',o);s.inert=!o;$('.burger').setAttribute('aria-expanded',o);document.body.style.overflow=o?'hidden':'';if(o)$('.icb',s).focus();else $('.burger').focus()}
   else if(b=q('[data-bill]')){const i=+b.dataset.bill,k=S.bill.indexOf(i);k<0?S.bill.push(i):S.bill.splice(k,1);b.setAttribute('aria-pressed',k<0);$('#paper').innerHTML=paper()}
-  else if(b=q('[data-rail]')){const r=$('.rail');r.scrollBy({left:(r.firstElementChild.clientWidth+22)*b.dataset.rail*(S.lang==='ar'?-1:1),behavior:'smooth'})}
+  else if(b=q('[data-hgo]')){const h=$('[data-hall]'),n=$$('[data-hgo]',h).length-1;scrollTo({top:h.getBoundingClientRect().top+scrollY+(h.offsetHeight-innerHeight)*b.dataset.hgo/n,behavior:root.classList.contains('still')?'instant':'smooth'})}
   else if(b=q('[data-eye]')){const i=b.previousElementSibling,s=i.type==='password';i.type=s?'text':'password';b.innerHTML=ic(s?'eye-off':'eye');b.setAttribute('aria-label',s?t('Hide password','اخفي كلمة السر'):t('Show password','اظهر كلمة السر'))}
   else if(b=q('[data-dialog]')){S.x=b.dataset.x;openDialog(b.dataset.dialog)}
   else if(b=q('[data-do]')){const [a,...x]=b.dataset.do.split(':');run(a,x,b)}
